@@ -1,0 +1,83 @@
+/* ==========================================================================
+   MIDNIGHT BLUE / STEEL BLUE DESIGN SYSTEM — TOKENS
+   Creative Developer Meets Premium Digital Agency
+   ========================================================================== */
+
+:root {
+  color-scheme: dark;
+
+  /* Core Brand Palette */
+  --rn-bg: #101820;
+  --rn-bg-deep: #0b1117;
+  --rn-surface: #263b4a;
+  --rn-surface-elevated: #2f485a;
+  --rn-surface-subtle: #192a36;
+  --rn-surface-glass: rgba(38, 59, 74, 0.52);
+  --rn-surface-glass-strong: rgba(16, 24, 32, 0.84);
+
+  /* Accents */
+  --rn-accent-primary: #a9c6d8;
+  --rn-accent-primary-hover: #bbd4e3;
+  --rn-accent-secondary: #d0e1eb;
+  --rn-accent-ink: #101820;
+
+  /* Typography Colors */
+  --rn-text: #f4f5f6;
+  --rn-text-muted: #929da5;
+  --rn-text-subtle: rgba(146, 157, 165, 0.72);
+
+  /* Borders & Hairlines */
+  --rn-border: rgba(169, 198, 216, 0.16);
+  --rn-border-strong: rgba(208, 225, 235, 0.32);
+  --rn-border-focus: #d0e1eb;
+
+  /* Glows & Shadows */
+  --rn-glow-primary: rgba(169, 198, 216, 0.24);
+  --rn-glow-secondary: rgba(208, 225, 235, 0.14);
+  --rn-shadow-sm: 0 4px 16px rgba(6, 11, 16, 0.38);
+  --rn-shadow-md: 0 14px 40px rgba(6, 11, 16, 0.52);
+  --rn-shadow-lg: 0 24px 64px rgba(6, 11, 16, 0.68);
+
+  /* Typography Families */
+  --rn-font-display: 'Syne', system-ui, -apple-system, sans-serif;
+  --rn-font-serif: 'Instrument Serif', Georgia, serif;
+  --rn-font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --rn-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+  /* Fluid Type Scale (max <= 2.5x min for WCAG 1.4.4 zoom compliance) */
+  --rn-text-xs: clamp(0.75rem, 0.72rem + 0.15vw, 0.8125rem);
+  --rn-text-sm: clamp(0.875rem, 0.84rem + 0.18vw, 0.9375rem);
+  --rn-text-base: clamp(1rem, 0.96rem + 0.2vw, 1.125rem);
+  --rn-text-lg: clamp(1.125rem, 1.05rem + 0.4vw, 1.375rem);
+  --rn-text-xl: clamp(1.375rem, 1.2rem + 0.9vw, 1.875rem);
+  --rn-text-2xl: clamp(1.875rem, 1.45rem + 2vw, 3rem);
+  --rn-text-3xl: clamp(2.5rem, 1.8rem + 3.4vw, 4.75rem);
+  --rn-text-hero: clamp(2.75rem, 1.75rem + 4.8vw, 6.25rem);
+
+  /* Spacing & Layout */
+  --rn-container: 82rem;
+  --rn-gutter: clamp(1.25rem, 4vw, 3.5rem);
+  --rn-section-y: clamp(4.5rem, 8.5vw, 8.5rem);
+  --rn-header-height: 4.75rem;
+
+  /* Radii */
+  --rn-radius-sm: 0.5rem;
+  --rn-radius-md: 0.875rem;
+  --rn-radius-lg: 1.375rem;
+  --rn-radius-xl: 2rem;
+  --rn-radius-pill: 9999px;
+
+  /* Motion Timing */
+  --rn-ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
+  --rn-ease-snappy: cubic-bezier(0.16, 1, 0.3, 1);
+  --rn-duration-fast: 180ms;
+  --rn-duration-base: 320ms;
+  --rn-duration-slow: 640ms;
+
+  /* Z-index Scale */
+  --rn-z-base: 1;
+  --rn-z-elevated: 10;
+  --rn-z-header: 40;
+  --rn-z-overlay: 60;
+  --rn-z-progress: 80;
+}
