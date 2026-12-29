@@ -1,14 +1,41 @@
-import { ArrowUpRight, FolderGit2, ImageOff, Lock, Server } from 'lucide-react';
+import { ArrowUpRight, GitBranch } from 'lucide-react';
 import { motion, useReducedMotion, useScroll, useTransform } from 'motion/react';
 import { useRef, useState } from 'react';
-import type { ProjectItem } from '../../data/projects';
 import { EASE_EDITORIAL, VIEWPORT_ONCE } from '../../motion/presets';
+import {
+  GITHUB_PROFILE_USERNAME,
+  type PinnedProject,
+} from '../../services/githubPinned';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 
 interface ProjectShowcaseCardProps {
-  project: ProjectItem;
+  project: PinnedProject;
   index: number;
+}
+
+/**
+ * Maps known local screenshot assets in /public/projects/ by normalized
+ * GitHub repository name. Only used to attach local preview images to
+ * repositories dynamically fetched as pinned from GitHub.
+ */
+const LOCAL_SCREENSHOT_BY_REPO: Record<string, string> = {
+  'pptato-': '/projects/pptato.webp',
+  pptato: '/projects/pptato.webp',
+  'github-clone': '/projects/github-clone.webp',
+  'hsrp-smart-campus-parking': '/projects/smart-campus-parking.webp',
+  'smart-campus-parking': '/projects/smart-campus-parking.webp',
+  mental_health_scoreprediction: '/projects/mental-health-prediction.webp',
+  'mental-health-scoreprediction': '/projects/mental-health-prediction.webp',
+  portfolio: '/projects/portfolio.webp',
+};
+
+function getProjectPreviewImage(repoName: string): string {
+  const normalized = repoName.trim().toLowerCase();
+  return (
+    LOCAL_SCREENSHOT_BY_REPO[normalized] ??
+    `https://opengraph.githubassets.com/1/${encodeURIComponent(GITHUB_PROFILE_USERNAME)}/${encodeURIComponent(repoName)}`
+  );
 }
 
 function GitHubIcon() {
@@ -28,7 +55,7 @@ function GitHubIcon() {
 export function ProjectShowcaseCard({ project, index }: ProjectShowcaseCardProps) {
   const cardRef = useRef<HTMLElement>(null);
   const prefersReducedMotion = useReducedMotion();
-  const [githubNotice, setGithubNotice] = useState(false);
+  const [imgFailed, setImgFailed] = useState(false);
 
   const { scrollYProgress } = useScroll({
     target: cardRef,
@@ -38,6 +65,14 @@ export function ProjectShowcaseCard({ project, index }: ProjectShowcaseCardProps
   const mediaParallaxY = useTransform(scrollYProgress, [0, 1], [18, -18]);
 
   const variantClass = `rn-project-card--${project.layoutVariant}`;
+  const previewSrc = getProjectPreviewImage(project.name);
+
+  const stackTags = Array.from(
+    new Set([
+      ...project.languages,
+      ...project.topics.slice(0, 2),
+    ]),
+  ).slice(0, 6);
 
   return (
     <motion.article
@@ -53,7 +88,7 @@ export function ProjectShowcaseCard({ project, index }: ProjectShowcaseCardProps
         ease: EASE_EDITORIAL,
       }}
     >
-      {/* Visual Media Frame (Real Screenshot or Clearly Marked Placeholder) */}
+      {/* Project Screenshot / GitHub OpenGraph Preview with Rose Noir Fallback */}
       <div className="rn-project-media-col">
         <motion.div
           className="rn-project-media-frame"
@@ -71,19 +106,20 @@ export function ProjectShowcaseCard({ project, index }: ProjectShowcaseCardProps
           viewport={VIEWPORT_ONCE}
           transition={{ duration: 0.85, ease: EASE_EDITORIAL }}
         >
-          {project.screenshotPath ? (
+          {!imgFailed ? (
             <img
-              src={project.screenshotPath}
-              alt={project.imageAlt}
+              src={previewSrc}
+              alt={`${project.name} project preview`}
               className="rn-project-img"
               loading="lazy"
               decoding="async"
+              onError={() => setImgFailed(true)}
             />
           ) : (
             <div
               className="rn-project-placeholder"
               role="img"
-              aria-label={`${project.title} screenshot placeholder`}
+              aria-label={`${project.name} pinned GitHub repository`}
             >
               <div className="rn-project-placeholder-grid" aria-hidden="true" />
               <div className="rn-project-placeholder-glow" aria-hidden="true" />
@@ -92,8 +128,10 @@ export function ProjectShowcaseCard({ project, index }: ProjectShowcaseCardProps
               </span>
               <div className="rn-project-placeholder-meta">
                 <span className="rn-project-placeholder-badge">
-                  <ImageOff size={13} aria-hidden="true" />
-                  <span>SCREENSHOT PLACEHOLDER · {project.screenshotPlaceholderLabel}</span>
+                  <GitBranch size={13} aria-hidden="true" />
+                  <span>
+                    PINNED · {project.primaryLanguage ?? 'GitHub Repository'}
+                  </span>
                 </span>
               </div>
             </div>
@@ -101,127 +139,61 @@ export function ProjectShowcaseCard({ project, index }: ProjectShowcaseCardProps
         </motion.div>
       </div>
 
-      {/* Editorial Case Study Details */}
+      {/* Editorial Repository Details */}
       <div className="rn-project-content">
         <div className="rn-project-head">
           <span className="rn-project-number" aria-hidden="true">
             {project.number}
           </span>
-          <Badge accent>{project.categoryLabel}</Badge>
+          <Badge accent>{project.primaryLanguage ?? 'Pinned Repo'}</Badge>
         </div>
 
         <div className="rn-project-body">
           <h3 id={`project-title-${project.id}`} className="rn-project-title">
-            {project.title}
+            {project.name}
           </h3>
-          <p className="rn-project-desc">{project.description}</p>
+          <p className="rn-project-desc">
+            {project.description ?? 'Pinned repository on GitHub.'}
+          </p>
         </div>
 
-        <div className="rn-project-tags" aria-label="Project domains">
-          {project.tags.map((tag) => (
-            <span key={tag} className="rn-hero-tag">
-              {tag}
-            </span>
-          ))}
-        </div>
+        {stackTags.length > 0 && (
+          <div className="rn-project-tags" aria-label="Languages and tech stack">
+            {stackTags.map((tag) => (
+              <span key={tag} className="rn-hero-tag">
+                {tag}
+              </span>
+            ))}
+          </div>
+        )}
 
         <div className="rn-project-actions">
-          {project.liveDemoUrl ? (
+          {project.homepageUrl && (
             <Button
               variant="primary"
               size="sm"
               magnetic
-              href={project.liveDemoUrl}
+              href={project.homepageUrl}
               target="_blank"
               rel="noopener noreferrer"
             >
               <span>Live Demo</span>
               <ArrowUpRight size={14} aria-hidden="true" />
             </Button>
-          ) : (
-            <span className="rn-project-pending-note">
-              Live Demo · Deployment pending
-            </span>
           )}
 
-          {project.backendUrl && (
-            <Button
-              variant="secondary"
-              size="sm"
-              magnetic
-              href={project.backendUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <Server size={13} aria-hidden="true" />
-              <span>Backend API</span>
-              <ArrowUpRight size={14} aria-hidden="true" />
-            </Button>
-          )}
-
-          {project.githubUrl ? (
-            <Button
-              variant="secondary"
-              size="sm"
-              magnetic
-              href={project.githubUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <GitHubIcon />
-              <span>View on GitHub</span>
-              <ArrowUpRight size={14} aria-hidden="true" />
-            </Button>
-          ) : project.githubIsPrivate ? (
-            <div className="rn-project-github-placeholder">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setGithubNotice((prev) => !prev)}
-                aria-expanded={githubNotice}
-              >
-                <Lock size={13} aria-hidden="true" />
-                <span>Private Repository</span>
-              </Button>
-              {githubNotice && (
-                <span role="status" className="rn-project-pending-note">
-                  Source repository is private and not publicly accessible.
-                </span>
-              )}
-            </div>
-          ) : (
-            <div className="rn-project-github-placeholder">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setGithubNotice((prev) => !prev)}
-                aria-expanded={githubNotice}
-              >
-                <FolderGit2 size={14} aria-hidden="true" />
-                <span>GitHub · Link Pending</span>
-              </Button>
-              {githubNotice && (
-                <span role="status" className="rn-project-pending-note">
-                  Repository URL placeholder — add in src/data/projects.ts
-                </span>
-              )}
-            </div>
-          )}
-
-          {project.backendGithubUrl && (
-            <Button
-              variant="ghost"
-              size="sm"
-              magnetic
-              href={project.backendGithubUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <GitHubIcon />
-              <span>Backend Source</span>
-              <ArrowUpRight size={14} aria-hidden="true" />
-            </Button>
-          )}
+          <Button
+            variant="secondary"
+            size="sm"
+            magnetic
+            href={project.url}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <GitHubIcon />
+            <span>View on GitHub</span>
+            <ArrowUpRight size={14} aria-hidden="true" />
+          </Button>
         </div>
       </div>
     </motion.article>

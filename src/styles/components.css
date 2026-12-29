@@ -1202,6 +1202,103 @@
   color: var(--rn-accent-secondary);
 }
 
+/* Loading, Empty & Error States for Pinned GitHub Projects */
+@keyframes rn-skeleton-pulse {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 0.85;
+  }
+}
+
+.rn-project-card--skeleton {
+  pointer-events: none;
+}
+
+.rn-skeleton-block,
+.rn-skeleton-line,
+.rn-skeleton-pill {
+  background: linear-gradient(
+    120deg,
+    rgba(38, 59, 74, 0.35) 0%,
+    rgba(169, 198, 216, 0.14) 50%,
+    rgba(38, 59, 74, 0.35) 100%
+  );
+  animation: rn-skeleton-pulse 1.8s ease-in-out infinite;
+}
+
+.rn-skeleton-line {
+  block-size: 0.95rem;
+  border-radius: var(--rn-radius-pill);
+}
+
+.rn-skeleton-line--title {
+  inline-size: min(18rem, 75%);
+  block-size: 1.75rem;
+}
+
+.rn-skeleton-line--text {
+  inline-size: min(28rem, 95%);
+}
+
+.rn-skeleton-line--short {
+  inline-size: min(19rem, 65%);
+}
+
+.rn-skeleton-pill {
+  display: inline-block;
+  inline-size: 5.5rem;
+  block-size: 1.6rem;
+  border-radius: var(--rn-radius-pill);
+  border: 1px solid var(--rn-border);
+}
+
+.rn-projects-state-card {
+  display: grid;
+  justify-items: start;
+  gap: 0.9rem;
+  padding: clamp(1.75rem, 3.5vw, 2.75rem);
+  border-radius: var(--rn-radius-lg);
+  background: linear-gradient(
+    155deg,
+    rgba(25, 42, 54, 0.58) 0%,
+    rgba(16, 24, 32, 0.9) 100%
+  );
+  border: 1px solid var(--rn-border);
+  box-shadow: var(--rn-shadow-md);
+}
+
+.rn-projects-state-icon {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  border-radius: var(--rn-radius-pill);
+  background-color: rgba(208, 225, 235, 0.08);
+  border: 1px solid var(--rn-border-strong);
+  color: var(--rn-accent-primary);
+}
+
+.rn-projects-state-title {
+  font-size: clamp(1.25rem, 1.05rem + 0.8vw, 1.65rem);
+  line-height: 1.2;
+}
+
+.rn-projects-state-desc {
+  font-size: var(--rn-text-base);
+  color: var(--rn-text-muted);
+  max-inline-size: 54ch;
+}
+
+.rn-projects-state-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding-block-start: 0.35rem;
+}
+
 /* Placeholder Section Grid */
 .rn-placeholder-grid {
   display: grid;

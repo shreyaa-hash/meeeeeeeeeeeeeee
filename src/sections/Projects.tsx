@@ -1,22 +1,97 @@
+import { AlertCircle, ArrowUpRight, FolderGit2, RefreshCw } from 'lucide-react';
 import { motion } from 'motion/react';
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ProjectShowcaseCard } from '../components/projects/ProjectShowcaseCard';
 import { Reveal } from '../components/motion/Reveal';
+import { Button } from '../components/ui/Button';
 import { Container } from '../components/ui/Container';
-import {
-  PROJECT_FILTERS,
-  PROJECTS,
-  type ProjectCategory,
-} from '../data/projects';
 import { SPRING_PILL } from '../motion/presets';
+import {
+  fetchPinnedProjects,
+  GITHUB_PROFILE_URL,
+  type PinnedProject,
+} from '../services/githubPinned';
+
+type LoadStatus = 'loading' | 'success' | 'error';
+
+const SKELETON_VARIANTS = [
+  'featured-split',
+  'reverse-split',
+  'editorial-wide',
+] as const;
 
 export function Projects() {
-  const [activeFilter, setActiveFilter] = useState<'all' | ProjectCategory>('all');
+  const [projects, setProjects] = useState<PinnedProject[]>([]);
+  const [status, setStatus] = useState<LoadStatus>('loading');
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [activeFilter, setActiveFilter] = useState<string>('all');
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchPinnedProjects()
+      .then((data) => {
+        if (cancelled) return;
+        setProjects(data);
+        setStatus('success');
+      })
+      .catch((error: unknown) => {
+        if (cancelled) return;
+        setStatus('error');
+        setErrorMessage(
+          error instanceof Error
+            ? error.message
+            : 'Unable to load pinned repositories from GitHub.',
+        );
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const handleRetry = useCallback(async () => {
+    setStatus('loading');
+    setErrorMessage(null);
+    try {
+      const data = await fetchPinnedProjects({ forceRefresh: true });
+      setProjects(data);
+      setStatus('success');
+    } catch (error) {
+      setStatus('error');
+      setErrorMessage(
+        error instanceof Error
+          ? error.message
+          : 'Unable to load pinned repositories from GitHub.',
+      );
+    }
+  }, []);
+
+  const filterOptions = useMemo(() => {
+    const languages = Array.from(
+      new Set(
+        projects
+          .map((project) => project.primaryLanguage)
+          .filter((lang): lang is string => Boolean(lang)),
+      ),
+    );
+    if (languages.length < 2) return [];
+    return [
+      { id: 'all', label: 'All Pinned' },
+      ...languages.map((lang) => ({ id: lang, label: lang })),
+    ];
+  }, [projects]);
+
+  const effectiveFilter = filterOptions.some((option) => option.id === activeFilter)
+    ? activeFilter
+    : 'all';
 
   const visibleProjects = useMemo(() => {
-    if (activeFilter === 'all') return PROJECTS;
-    return PROJECTS.filter((project) => project.category === activeFilter);
-  }, [activeFilter]);
+    if (effectiveFilter === 'all') return projects;
+    return projects.filter(
+      (project) =>
+        project.primaryLanguage === effectiveFilter ||
+        project.languages.includes(effectiveFilter),
+    );
+  }, [effectiveFilter, projects]);
 
   return (
     <section
@@ -29,7 +104,7 @@ export function Projects() {
           <header className="rn-projects-header">
             <div className="rn-section-meta">
               <span className="rn-section-index">02 /</span>
-              <span className="rn-section-eyebrow">SELECTED WORK — 2025/26</span>
+              <span className="rn-section-eyebrow">GITHUB PINNED REPOSITORIES</span>
             </div>
 
             <div className="rn-projects-header-grid">
@@ -42,52 +117,160 @@ export function Projects() {
               </h2>
 
               <p className="rn-projects-description">
-                A collection of projects where development, problem-solving and AI
-                come together to create meaningful digital experiences.
+                Live-synced with my pinned repositories on GitHub, showcasing the
+                systems, interfaces, and AI builds I feature right now.
               </p>
             </div>
 
-            <div
-              className="rn-projects-filters"
-              role="tablist"
-              aria-label="Filter projects by discipline"
-            >
-              {PROJECT_FILTERS.map((filter) => {
-                const isSelected = activeFilter === filter.id;
-                return (
-                  <button
-                    key={filter.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={isSelected}
-                    className={`rn-filter-btn ${isSelected ? 'is-active' : ''}`}
-                    onClick={() => setActiveFilter(filter.id)}
-                  >
-                    {isSelected && (
-                      <motion.span
-                        layoutId="rn-project-filter-pill"
-                        className="rn-filter-pill"
-                        transition={SPRING_PILL}
-                        aria-hidden="true"
-                      />
-                    )}
-                    <span>{filter.label}</span>
-                  </button>
-                );
-              })}
-            </div>
+            {status === 'success' && filterOptions.length > 0 && (
+              <div
+                className="rn-projects-filters"
+                role="tablist"
+                aria-label="Filter pinned repositories by language"
+              >
+                {filterOptions.map((filter) => {
+                  const isSelected = effectiveFilter === filter.id;
+                  return (
+                    <button
+                      key={filter.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={isSelected}
+                      className={`rn-filter-btn ${isSelected ? 'is-active' : ''}`}
+                      onClick={() => setActiveFilter(filter.id)}
+                    >
+                      {isSelected && (
+                        <motion.span
+                          layoutId="rn-project-filter-pill"
+                          className="rn-filter-pill"
+                          transition={SPRING_PILL}
+                          aria-hidden="true"
+                        />
+                      )}
+                      <span>{filter.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </header>
         </Reveal>
 
-        <div className="rn-projects-list">
-          {visibleProjects.map((project, index) => (
-            <ProjectShowcaseCard
-              key={project.id}
-              project={project}
-              index={index}
-            />
-          ))}
-        </div>
+        {status === 'loading' && (
+          <div
+            className="rn-projects-list"
+            aria-busy="true"
+            aria-label="Loading pinned GitHub repositories"
+          >
+            {SKELETON_VARIANTS.map((variant, index) => (
+              <div
+                key={variant}
+                className={`rn-project-card rn-project-card--${variant} rn-project-card--skeleton`}
+                aria-hidden="true"
+              >
+                <div className="rn-project-media-col">
+                  <div className="rn-project-media-frame rn-skeleton-block" />
+                </div>
+                <div className="rn-project-content">
+                  <div className="rn-project-head">
+                    <span className="rn-project-number">
+                      {String(index + 1).padStart(2, '0')}
+                    </span>
+                    <span className="rn-skeleton-pill" />
+                  </div>
+                  <div className="rn-project-body">
+                    <div className="rn-skeleton-line rn-skeleton-line--title" />
+                    <div className="rn-skeleton-line rn-skeleton-line--text" />
+                    <div className="rn-skeleton-line rn-skeleton-line--short" />
+                  </div>
+                  <div className="rn-project-tags">
+                    <span className="rn-skeleton-pill" />
+                    <span className="rn-skeleton-pill" />
+                    <span className="rn-skeleton-pill" />
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {status === 'error' && (
+          <div className="rn-projects-state-card" role="alert">
+            <div className="rn-projects-state-icon" aria-hidden="true">
+              <AlertCircle size={20} />
+            </div>
+            <h3 className="rn-projects-state-title">
+              Could not sync pinned repositories
+            </h3>
+            <p className="rn-projects-state-desc">
+              {errorMessage ||
+                'GitHub did not respond in time. Please try again or view the pinned repositories directly on GitHub.'}
+            </p>
+            <div className="rn-projects-state-actions">
+              <Button
+                variant="primary"
+                size="sm"
+                magnetic
+                onClick={() => void handleRetry()}
+              >
+                <RefreshCw size={14} aria-hidden="true" />
+                <span>Retry</span>
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                magnetic
+                href={GITHUB_PROFILE_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <span>Open GitHub Profile</span>
+                <ArrowUpRight size={14} aria-hidden="true" />
+              </Button>
+            </div>
+          </div>
+        )}
+
+        {status === 'success' && projects.length === 0 && (
+          <div className="rn-projects-state-card" role="status">
+            <div className="rn-projects-state-icon" aria-hidden="true">
+              <FolderGit2 size={20} />
+            </div>
+            <h3 className="rn-projects-state-title">
+              No pinned repositories yet
+            </h3>
+            <p className="rn-projects-state-desc">
+              There are currently no repositories pinned on{' '}
+              <code>github.com/shreyaa-hash</code>. Pin repositories on GitHub
+              to showcase them here automatically.
+            </p>
+            <div className="rn-projects-state-actions">
+              <Button
+                variant="secondary"
+                size="sm"
+                magnetic
+                href={GITHUB_PROFILE_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <span>View GitHub Profile</span>
+                <ArrowUpRight size={14} aria-hidden="true" />
+              </Button>
+            </div>
+          </div>
+        )}
+
+        {status === 'success' && projects.length > 0 && (
+          <div className="rn-projects-list">
+            {visibleProjects.map((project, index) => (
+              <ProjectShowcaseCard
+                key={project.id}
+                project={project}
+                index={index}
+              />
+            ))}
+          </div>
+        )}
       </Container>
     </section>
   );
