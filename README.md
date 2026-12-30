@@ -3,6 +3,9 @@
 A personal portfolio built to bring together my work in **full-stack development, AI/ML, and Generative AI**. Designed with an editorial Rose Noir visual identity, expressive typography, interactive motion, and a responsive experience.
 
 <p align="center">
+  <a href="https://meeeeeeeeeeeeeee.vercel.app/">
+    <img src="https://img.shields.io/badge/Live-View%20Portfolio-B87591?style=for-the-badge&logo=vercel&logoColor=white" alt="View live portfolio" />
+  </a>
   <a href="https://github.com/shreyaa-hash/portfolioo">
     <img src="https://img.shields.io/badge/GitHub-Portfolio-171416?style=for-the-badge&logo=github&logoColor=F7F1ED" alt="GitHub repository" />
   </a>
@@ -111,6 +114,7 @@ Motion is designed to remain usable: the experience respects the user's reduced-
 
 ## Connect
 
+- **Live portfolio:** [meeeeeeeeeeeeeee.vercel.app](https://meeeeeeeeeeeeeee.vercel.app/)
 - **GitHub:** [@shreyaa-hash](https://github.com/shreyaa-hash)
 - **Portfolio source:** [shreyaa-hash/portfolioo](https://github.com/shreyaa-hash/portfolioo)
 
