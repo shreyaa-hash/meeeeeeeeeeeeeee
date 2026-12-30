@@ -96,8 +96,11 @@ shreya-portfolio/
 - **Performance & Code Splitting (`vite.config.ts`, `src/App.tsx`)**:
   - `Navbar` and `Hero` load eagerly for fast initial paint; `Projects`, `Skills`, `About`, `Contact`, `NyraInvitation`, and `NyraWidget` load lazily via `React.lazy` + `Suspense`.
   - Vendor chunks split into `vendor-react`, `vendor-motion`, `vendor-scroll`, and `vendor-icons`.
-- **NYRA Architecture**:
-  - `NyraWidget` → `src/services/nyraClient.ts` → optional `api/nyra.ts` (`GEMINI_API_KEY` server-side) or deterministic `generateDeterministicNyraReply()` (`Knowledge Mode` fallback).
+- **NYRA & GitHub Pinned Architecture**:
+  - `api/github-pinned.ts` exports a Vercel Web Standard `GET(request: Request)` handler that fetches only pinned repositories for `shreyaa-hash` (via GitHub GraphQL when `GITHUB_TOKEN` is set, or public profile + REST enrichment otherwise) and supports `?readme=<repo>` excerpts.
+  - `src/services/githubPinned.ts` is the single frontend source of truth shared by `Projects.tsx` and `NyraWidget.tsx`, using an `8s` `AbortController` timeout, safe JSON/content-type validation, `sessionStorage` caching, and a verified local fallback list of the 5 pinned repositories so skeleton loaders never stall if GitHub or `/api/github-pinned` is temporarily unavailable.
+  - `ProjectShowcaseCard.tsx` maps each pinned repo to its `/projects/*.webp` asset in `public/projects/` (`github-clone.webp`, `smart-campus-parking.webp`, `mental-health-prediction.webp`, `portfolio.webp`, `pptato.webp`) with `loading="eager"` and a Rose Noir placeholder fallback on `onError`.
+  - `NyraWidget` → `src/services/nyraClient.ts` → optional `api/nyra.ts` (`POST(request: Request)` with `GEMINI_API_KEY` server-side) or deterministic `generateDeterministicNyraReply()` (`Knowledge Mode` fallback).
 - **Environment Variables**:
   - `VITE_NYRA_API_URL` (public frontend endpoint, e.g. `/api/nyra`)
   - `GEMINI_API_KEY` (server-only, for `api/nyra.ts`)

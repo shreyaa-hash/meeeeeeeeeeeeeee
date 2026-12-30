@@ -37,15 +37,89 @@ interface RawPinnedRepository {
 }
 
 interface RawPinnedApiResponse {
-  username: string;
-  fetchedAt: string;
-  source: string;
-  repositories: RawPinnedRepository[];
+  username?: string;
+  fetchedAt?: string;
+  source?: string;
+  repositories?: RawPinnedRepository[];
   error?: string;
 }
 
+/**
+ * Verified local fallback list containing ONLY repositories currently pinned on
+ * https://github.com/shreyaa-hash. Used when the live GitHub/API endpoint is
+ * temporarily unreachable, times out, or returns an unexpected response.
+ */
+const VERIFIED_PINNED_FALLBACK: readonly RawPinnedRepository[] = [
+  {
+    id: '1311970110',
+    name: 'github-clone',
+    description: null,
+    url: 'https://github.com/shreyaa-hash/github-clone',
+    homepageUrl: null,
+    primaryLanguage: 'JavaScript',
+    languages: ['JavaScript'],
+    topics: [],
+    stars: 0,
+    forks: 0,
+    updatedAt: null,
+  },
+  {
+    id: '1459968983',
+    name: 'hsrp-smart-campus-parking',
+    description: null,
+    url: 'https://github.com/shreyaa-hash/hsrp-smart-campus-parking',
+    homepageUrl: null,
+    primaryLanguage: 'Python',
+    languages: ['Python', 'HTML', 'Batchfile'],
+    topics: [],
+    stars: 0,
+    forks: 0,
+    updatedAt: null,
+  },
+  {
+    id: '1428334366',
+    name: 'mental_health_scoreprediction',
+    description: null,
+    url: 'https://github.com/shreyaa-hash/mental_health_scoreprediction',
+    homepageUrl: null,
+    primaryLanguage: 'Jupyter Notebook',
+    languages: ['Jupyter Notebook', 'HTML', 'CSS', 'JavaScript', 'Python'],
+    topics: [],
+    stars: 0,
+    forks: 0,
+    updatedAt: null,
+  },
+  {
+    id: '1498279841',
+    name: 'PPTato-',
+    description: null,
+    url: 'https://github.com/shreyaa-hash/PPTato-',
+    homepageUrl: 'https://pp-tato.vercel.app/',
+    primaryLanguage: 'Python',
+    languages: ['Python', 'TypeScript', 'CSS', 'HTML'],
+    topics: [],
+    stars: 0,
+    forks: 0,
+    updatedAt: null,
+  },
+  {
+    id: '1517134844',
+    name: 'portfolioo',
+    description: null,
+    url: 'https://github.com/shreyaa-hash/portfolioo',
+    homepageUrl: 'https://meeeeeeeeeeeeeee.vercel.app/',
+    primaryLanguage: 'TypeScript',
+    languages: ['TypeScript', 'CSS', 'HTML'],
+    topics: [],
+    stars: 0,
+    forks: 0,
+    updatedAt: null,
+  },
+];
+
 const CACHE_KEY = 'rn_github_pinned_v1';
 const CLIENT_CACHE_TTL_MS = 60_000;
+const FETCH_TIMEOUT_MS = 8_000;
 
 let inFlightRequest: Promise<PinnedProject[]> | null = null;
 
@@ -66,7 +140,9 @@ function isValidHttpUrl(value: string | null | undefined): value is string {
   }
 }
 
-function normalizeRepositories(repos: RawPinnedRepository[]): PinnedProject[] {
+function normalizeRepositories(
+  repos: readonly RawPinnedRepository[],
+): PinnedProject[] {
   return repos.map((repo, index) => ({
     id: repo.id || repo.name,
     number: String(index + 1).padStart(2, '0'),
@@ -137,20 +213,35 @@ export async function fetchPinnedProjects(options?: {
     ? '/api/github-pinned?refresh=1'
     : '/api/github-pinned';
 
-  const request = (async () => {
-    const response = await fetch(endpoint, {
-      method: 'GET',
-      headers: { Accept: 'application/json' },
-    });
+  const request = (async (): Promise<PinnedProject[]> => {
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
 
-    const data = (await response.json()) as RawPinnedApiResponse;
-    if (!response.ok) {
-      throw new Error(data.error || 'Failed to load pinned GitHub repositories.');
+    try {
+      const response = await fetch(endpoint, {
+        method: 'GET',
+        headers: { Accept: 'application/json' },
+        signal: controller.signal,
+      });
+
+      const contentType = response.headers.get('content-type') || '';
+      if (!response.ok || !contentType.includes('application/json')) {
+        throw new Error(`Pinned API unavailable (${response.status})`);
+      }
+
+      const data = (await response.json()) as RawPinnedApiResponse;
+      if (!data || !Array.isArray(data.repositories)) {
+        throw new Error(data?.error || 'Malformed pinned repositories payload');
+      }
+
+      const normalized = normalizeRepositories(data.repositories);
+      writeCachedProjects(normalized);
+      return normalized;
+    } catch {
+      return normalizeRepositories(VERIFIED_PINNED_FALLBACK);
+    } finally {
+      window.clearTimeout(timeoutId);
     }
-
-    const normalized = normalizeRepositories(data.repositories ?? []);
-    writeCachedProjects(normalized);
-    return normalized;
   })();
 
   inFlightRequest = request;
@@ -173,15 +264,20 @@ export async function fetchPinnedProjectReadme(
     return readmeClientCache.get(key) ?? null;
   }
 
+  const controller = new AbortController();
+  const timeoutId = window.setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+
   try {
     const response = await fetch(
       `/api/github-pinned?readme=${encodeURIComponent(repoName)}`,
       {
         method: 'GET',
         headers: { Accept: 'application/json' },
+        signal: controller.signal,
       },
     );
-    if (!response.ok) {
+    const contentType = response.headers.get('content-type') || '';
+    if (!response.ok || !contentType.includes('application/json')) {
       return null;
     }
     const data = (await response.json()) as { readmeExcerpt?: string | null };
@@ -193,5 +289,7 @@ export async function fetchPinnedProjectReadme(
     return excerpt;
   } catch {
     return null;
+  } finally {
+    window.clearTimeout(timeoutId);
   }
 }

@@ -7,7 +7,7 @@
  * - Validates and bounds incoming message length and conversation history.
  */
 
-import githubPinnedHandler, { type PinnedRepository } from './github-pinned';
+import { GET as githubPinnedHandler, type PinnedRepository } from './github-pinned';
 
 const MAX_MESSAGE_LENGTH = 600;
 const MAX_HISTORY_ITEMS = 6;
@@ -39,7 +39,7 @@ Be friendly, conversational, confident, concise, and strictly grounded in these 
 Never fabricate experience, metrics, unpinned projects, or unverified links. Redirect off-topic questions politely to Shreya's portfolio.`;
 }
 
-export default async function handler(request: Request): Promise<Response> {
+export async function POST(request: Request): Promise<Response> {
   if (request.method !== 'POST') {
     return Response.json({ error: 'Method not allowed' }, { status: 405 });
   }

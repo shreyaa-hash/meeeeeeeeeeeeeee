@@ -28,6 +28,7 @@ const LOCAL_SCREENSHOT_BY_REPO: Record<string, string> = {
   mental_health_scoreprediction: '/projects/mental-health-prediction.webp',
   'mental-health-scoreprediction': '/projects/mental-health-prediction.webp',
   portfolio: '/projects/portfolio.webp',
+  portfolioo: '/projects/portfolio.webp',
 };
 
 function getProjectPreviewImage(repoName: string): string {
@@ -111,7 +112,7 @@ export function ProjectShowcaseCard({ project, index }: ProjectShowcaseCardProps
               src={previewSrc}
               alt={`${project.name} project preview`}
               className="rn-project-img"
-              loading="lazy"
+              loading="eager"
               decoding="async"
               onError={() => setImgFailed(true)}
             />

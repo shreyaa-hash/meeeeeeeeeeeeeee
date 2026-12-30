@@ -274,3 +274,20 @@
 - **04. Mental Health Score Prediction**: Live Demo pending; Public GitHub (`https://github.com/shreyaa-hash/mental_health_scoreprediction`).
 - **05. Smart Campus Parking**: Live Demo (`https://hsrp-smart-parking-demo.onrender.com/`), Public GitHub (`https://github.com/shreyaa-hash/hsrp-smart-campus-parking`).
 - **06. GitHub Clone**: Live Demo (`https://github-clone-frontend-iota.vercel.app/`); `github-clone-frontend` is **Private** and public candidate `github-clone` could not be verified as matching this project — rendered as `Private Repository`.
+
+
+---
+
+## Production Deployment Fix — `/api/github-pinned`, Fallback & Project Screenshots (Completed)
+### Root Cause Diagnosed
+- `api/github-pinned.ts` and `api/nyra.ts` previously used `export default async function handler(request: Request)` instead of Vercel Node.js Web Standard named HTTP method exports (`export async function GET(request: Request)` / `export async function POST(request: Request)`). In Vercel production, `@vercel/node` treated `export default` as `(req, res)`, causing `/api/github-pinned` to fail/hang and leaving `Projects.tsx` stuck on skeleton loaders (which also prevented `ProjectShowcaseCard` screenshots from mounting).
+- `src/services/githubPinned.ts` lacked an `AbortController` timeout, content-type guard, and a verified local fallback list for pinned repositories.
+
+### Fixes Implemented
+1. **Vercel Serverless Handler Signature (`api/github-pinned.ts`, `api/nyra.ts`, `vite.config.ts`)**:
+   - Switched `api/github-pinned.ts` to `export async function GET(request: Request)` and `api/nyra.ts` to `export async function POST(request: Request)`.
+   - Updated `vite.config.ts` dev middleware to invoke `mod.GET ?? mod.default`.
+2. **Frontend Timeout & Verified Pinned Fallback (`src/services/githubPinned.ts`)**:
+   - Added an `8000ms` `AbortController` timeout, `content-type: application/json` validation, and `VERIFIED_PINNED_FALLBACK` containing only the 5 currently pinned repositories on `github.com/shreyaa-hash` so `Projects.tsx` always resolves out of `loading`.
+3. **Eager Project Screenshots (`src/components/projects/ProjectShowcaseCard.tsx`)**:
+   - Verified all 5 `/projects/*.webp` files in `public/projects/` and set `loading="eager"` so horizontally off-screen gallery cards load immediately with a clean Rose Noir placeholder fallback on `onError`.

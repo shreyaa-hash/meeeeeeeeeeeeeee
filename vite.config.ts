@@ -12,7 +12,9 @@ function localApiDevPlugin(): Plugin {
         }
         try {
           const mod = await server.ssrLoadModule('/api/github-pinned.ts');
-          const handler = mod.default as (request: Request) => Promise<Response>;
+          const handler = (mod.GET ?? mod.default) as (
+            request: Request,
+          ) => Promise<Response>;
           const requestUrl = `http://localhost${req.originalUrl || '/api/github-pinned'}`;
           const webResponse = await handler(
             new Request(requestUrl, { method: req.method }),
