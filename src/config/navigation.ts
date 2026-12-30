@@ -1,4 +1,11 @@
-export type SectionId = 'home' | 'projects' | 'skills' | 'about' | 'contact' | 'nyra';
+export type SectionId =
+  | 'home'
+  | 'about'
+  | 'projects'
+  | 'skills'
+  | 'beyond'
+  | 'contact'
+  | 'nyra';
 
 export interface NavItem {
   id: SectionId;
@@ -8,10 +15,19 @@ export interface NavItem {
 }
 
 export const NAV_ITEMS: NavItem[] = [
-  { id: 'projects', label: 'Projects', index: '02', href: '#projects' },
-  { id: 'skills', label: 'Skills', index: '03', href: '#skills' },
-  { id: 'about', label: 'About', index: '04', href: '#about' },
+  { id: 'home', label: 'Home', index: '01', href: '#home' },
+  { id: 'about', label: 'About', index: '02', href: '#about' },
+  { id: 'projects', label: 'Projects', index: '03', href: '#projects' },
+  { id: 'skills', label: 'Skills', index: '04', href: '#skills' },
   { id: 'contact', label: 'Contact', index: '05', href: '#contact' },
+];
+
+export const RAIL_ITEMS: NavItem[] = [
+  { id: 'home', label: 'INTRO', index: '01', href: '#home' },
+  { id: 'about', label: 'About', index: '02', href: '#about' },
+  { id: 'projects', label: 'Projects', index: '03', href: '#projects' },
+  { id: 'skills', label: 'Skills', index: '04', href: '#skills' },
+  { id: 'contact', label: 'CONTACT', index: '05', href: '#contact' },
 ];
 
 export const NYRA_NAV_ITEM: NavItem = {

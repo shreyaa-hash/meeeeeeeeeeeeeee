@@ -1,21 +1,84 @@
-import { motion } from 'motion/react';
-import { useState } from 'react';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { motion, useReducedMotion } from 'motion/react';
+import { useEffect, useRef, useState } from 'react';
 import { Reveal } from '../components/motion/Reveal';
 import { SkillsUniverse } from '../components/skills/SkillsUniverse';
 import { Container } from '../components/ui/Container';
-import { SurfaceCard } from '../components/ui/SurfaceCard';
 import {
-  BEYOND_THE_CODE,
   SKILL_CATEGORIES,
   type SkillCategoryId,
 } from '../data/skills';
 import { SPRING_PILL } from '../motion/presets';
 
+gsap.registerPlugin(ScrollTrigger);
+
+const CORE_STACK_GROUPS: ReadonlyArray<{
+  label: string;
+  items: readonly string[];
+}> = [
+  {
+    label: 'Programming',
+    items: ['Java', 'Python', 'JavaScript', 'SQL'],
+  },
+  {
+    label: 'Frontend',
+    items: ['React', 'HTML', 'CSS', 'TypeScript'],
+  },
+  {
+    label: 'Backend',
+    items: ['Spring Boot', 'FastAPI', 'REST APIs'],
+  },
+  {
+    label: 'Databases',
+    items: ['MySQL', 'MongoDB'],
+  },
+  {
+    label: 'AI / ML',
+    items: [
+      'Machine Learning',
+      'NLP',
+      'Deep Learning',
+      'Generative AI',
+      'LLMs',
+      'RAG',
+    ],
+  },
+  {
+    label: 'Other',
+    items: ['Git', 'GitHub', 'DSA', 'Problem Solving'],
+  },
+];
+
 export function Skills() {
   const [activeCategory, setActiveCategory] = useState<SkillCategoryId>('all');
+  const sectionRef = useRef<HTMLElement>(null);
+  const prefersReducedMotion = useReducedMotion();
+
+  useEffect(() => {
+    if (prefersReducedMotion || !sectionRef.current) return;
+
+    const ctx = gsap.context(() => {
+      gsap.from('.rn-stack-group', {
+        y: 28,
+        opacity: 0,
+        duration: 0.75,
+        stagger: 0.07,
+        ease: 'power3.out',
+        scrollTrigger: {
+          trigger: '.rn-skills-structured-grid',
+          start: 'top 82%',
+          toggleActions: 'play none none reverse',
+        },
+      });
+    }, sectionRef);
+
+    return () => ctx.revert();
+  }, [prefersReducedMotion]);
 
   return (
     <section
+      ref={sectionRef}
       id="skills"
       className="rn-section rn-skills-section"
       aria-labelledby="skills-heading"
@@ -24,8 +87,8 @@ export function Skills() {
         <Reveal>
           <header className="rn-skills-header">
             <div className="rn-section-meta">
-              <span className="rn-section-index">03 /</span>
-              <span className="rn-section-eyebrow">MY TECH STACK</span>
+              <span className="rn-section-index">04 /</span>
+              <span className="rn-section-eyebrow">TECH STACK &amp; SKILLS</span>
             </div>
 
             <div className="rn-skills-header-grid">
@@ -38,8 +101,8 @@ export function Skills() {
               </h2>
 
               <p className="rn-skills-description">
-                A growing ecosystem of technologies I use to build intelligent
-                applications, solve problems and bring ideas to life.
+                A structured ecosystem of languages, frameworks, databases, and
+                AI systems I use to build and ship products.
               </p>
             </div>
 
@@ -79,31 +142,22 @@ export function Skills() {
           <SkillsUniverse activeCategory={activeCategory} />
         </Reveal>
 
-        {/* Secondary Section: Beyond the code. */}
-        <div className="rn-beyond-block">
-          <Reveal>
-            <div className="rn-beyond-header">
-              <span className="rn-section-eyebrow">ENGINEERING MINDSET</span>
-              <h3 className="rn-beyond-heading">
-                Beyond the{' '}
-                <span className="font-serif-italic rn-skills-heading-serif">
-                  code.
-                </span>
-              </h3>
+        <div
+          className="rn-skills-structured-grid"
+          aria-label="Categorized technology stack"
+        >
+          {CORE_STACK_GROUPS.map((group) => (
+            <div key={group.label} className="rn-stack-group">
+              <span className="rn-stack-group-label">{group.label}</span>
+              <div className="rn-stack-group-items">
+                {group.items.map((item) => (
+                  <span key={item} className="rn-hero-tag">
+                    {item}
+                  </span>
+                ))}
+              </div>
             </div>
-          </Reveal>
-
-          <div className="rn-beyond-grid">
-            {BEYOND_THE_CODE.map((item, index) => (
-              <Reveal key={item.id} delay={0.08 * (index + 1)}>
-                <SurfaceCard className="rn-beyond-card">
-                  <span className="rn-beyond-index">{item.index}</span>
-                  <h4 className="rn-beyond-title">{item.title}</h4>
-                  <p className="rn-beyond-desc">{item.description}</p>
-                </SurfaceCard>
-              </Reveal>
-            ))}
-          </div>
+          ))}
         </div>
       </Container>
     </section>

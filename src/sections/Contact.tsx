@@ -151,17 +151,17 @@ export function Contact() {
           <div className="rn-contact-info">
             <Reveal>
               <div className="rn-section-meta">
-                <span className="rn-section-index">05 /</span>
-                <span className="rn-section-eyebrow">COLLABORATE</span>
+                <span className="rn-section-index">06 /</span>
+                <span className="rn-section-eyebrow">CLOSING SCENE · CONTACT</span>
               </div>
             </Reveal>
 
             <Reveal delay={0.06}>
               <h2 id="contact-heading" className="rn-contact-heading">
-                Let&apos;s build
+                HAVE AN IDEA?
                 <br />
                 <span className="font-serif-italic rn-contact-heading-serif">
-                  something amazing together.
+                  LET&apos;S BUILD IT.
                 </span>
               </h2>
             </Reveal>

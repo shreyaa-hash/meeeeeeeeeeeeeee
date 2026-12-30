@@ -7,16 +7,26 @@ export interface IdentityHighlight {
 export interface EducationItem {
   degree: string;
   institution: string;
+  yearLabel: string;
   expectedGraduation: string;
 }
 
 export const ABOUT_COPY = {
-  eyebrow: 'A LITTLE ABOUT ME',
-  headingLine1: 'Curious mind.',
-  headingLine2: 'Builder at heart.',
+  eyebrow: '02 / ABOUT ME',
+  headingLine1: 'Engineering clarity.',
+  headingLine2: 'Intelligent craft.',
   paragraphs: [
-    'I’m Shreya Gupta, a Full-Stack Developer passionate about building AI-powered digital experiences.',
-    'With a strong focus on DSA and problem-solving, I enjoy turning complex ideas into smart, scalable solutions. I love exploring emerging technologies, experimenting with AI and building products that solve real-world problems.',
+    'I am Shreya Gupta, a third-year B.Tech Computer Science and Engineering (IoT) student at NIET Greater Noida.',
+    'I am a developer interested in building full-stack applications and integrating AI into practical digital experiences.',
+  ],
+  interests: [
+    'Full-Stack Development',
+    'Artificial Intelligence',
+    'Machine Learning',
+    'Generative AI',
+    'Large Language Models',
+    'RAG',
+    'Problem Solving & DSA',
   ],
 } as const;
 
@@ -25,25 +35,25 @@ export const IDENTITY_HIGHLIGHTS: readonly IdentityHighlight[] = [
     number: '01',
     title: 'Full-Stack Development',
     description:
-      'Building responsive and functional digital experiences across the frontend and backend.',
+      'Architecting responsive frontends and structured backend APIs that feel cohesive from database to interface.',
   },
   {
     number: '02',
-    title: 'AI & Innovation',
+    title: 'AI, LLMs & RAG',
     description:
-      'Exploring Machine Learning, NLP, LLMs, RAG and Generative AI through practical projects.',
+      'Exploring Machine Learning, Generative AI, and retrieval-augmented systems through practical, user-facing builds.',
   },
   {
     number: '03',
-    title: 'DSA & Problem Solving',
+    title: 'Problem Solving & DSA',
     description:
-      'Strengthening logical thinking and developing efficient solutions through consistent practice.',
+      'Sharpening algorithmic thinking and clean systems design through consistent Data Structures & Algorithms practice.',
   },
 ];
 
 export const EDUCATION: EducationItem = {
   degree: 'B.Tech — Computer Science & Engineering (IoT)',
-  institution:
-    'Noida Institute of Engineering and Technology (NIET), Greater Noida',
+  institution: 'NIET Greater Noida',
+  yearLabel: 'Third-Year Undergraduate',
   expectedGraduation: '2028',
 };

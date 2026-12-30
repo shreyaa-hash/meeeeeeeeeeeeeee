@@ -1,42 +1,42 @@
 /* ==========================================================================
-   MIDNIGHT BLUE / STEEL BLUE DESIGN SYSTEM — TOKENS
-   Creative Developer Meets Premium Digital Agency
+   ROSE NOIR WITH SUBTLE GLOW — DESIGN SYSTEM TOKENS
+   Cinematic Creative Developer Portfolio
    ========================================================================== */
 
 :root {
   color-scheme: dark;
 
-  /* Core Brand Palette */
-  --rn-bg: #101820;
-  --rn-bg-deep: #0b1117;
-  --rn-surface: #263b4a;
-  --rn-surface-elevated: #2f485a;
-  --rn-surface-subtle: #192a36;
-  --rn-surface-glass: rgba(38, 59, 74, 0.52);
-  --rn-surface-glass-strong: rgba(16, 24, 32, 0.84);
+  /* Core Rose Noir Brand Palette */
+  --rn-bg: #171416;
+  --rn-bg-deep: #110e10;
+  --rn-surface: #35232D;
+  --rn-surface-elevated: #462e3c;
+  --rn-surface-subtle: #23191f;
+  --rn-surface-glass: rgba(53, 35, 45, 0.54);
+  --rn-surface-glass-strong: rgba(23, 20, 22, 0.86);
 
-  /* Accents */
-  --rn-accent-primary: #a9c6d8;
-  --rn-accent-primary-hover: #bbd4e3;
-  --rn-accent-secondary: #d0e1eb;
-  --rn-accent-ink: #101820;
+  /* Rose Noir Accents */
+  --rn-accent-primary: #B87591;
+  --rn-accent-primary-hover: #c988a3;
+  --rn-accent-secondary: #D8AFC0;
+  --rn-accent-ink: #171416;
 
   /* Typography Colors */
-  --rn-text: #f4f5f6;
-  --rn-text-muted: #929da5;
-  --rn-text-subtle: rgba(146, 157, 165, 0.72);
+  --rn-text: #F7F1ED;
+  --rn-text-muted: rgba(247, 241, 237, 0.72);
+  --rn-text-subtle: rgba(216, 175, 192, 0.58);
 
   /* Borders & Hairlines */
-  --rn-border: rgba(169, 198, 216, 0.16);
-  --rn-border-strong: rgba(208, 225, 235, 0.32);
-  --rn-border-focus: #d0e1eb;
+  --rn-border: rgba(216, 175, 192, 0.16);
+  --rn-border-strong: rgba(216, 175, 192, 0.34);
+  --rn-border-focus: #D8AFC0;
 
   /* Glows & Shadows */
-  --rn-glow-primary: rgba(169, 198, 216, 0.24);
-  --rn-glow-secondary: rgba(208, 225, 235, 0.14);
-  --rn-shadow-sm: 0 4px 16px rgba(6, 11, 16, 0.38);
-  --rn-shadow-md: 0 14px 40px rgba(6, 11, 16, 0.52);
-  --rn-shadow-lg: 0 24px 64px rgba(6, 11, 16, 0.68);
+  --rn-glow-primary: rgba(184, 117, 145, 0.28);
+  --rn-glow-secondary: rgba(216, 175, 192, 0.16);
+  --rn-shadow-sm: 0 4px 16px rgba(10, 7, 9, 0.45);
+  --rn-shadow-md: 0 14px 40px rgba(10, 7, 9, 0.58);
+  --rn-shadow-lg: 0 24px 64px rgba(10, 7, 9, 0.74);
 
   /* Typography Families */
   --rn-font-display: 'Syne', system-ui, -apple-system, sans-serif;

@@ -1,7 +1,10 @@
 import {
+  findMatchingPinnedProject,
   generateDeterministicNyraReply,
   type NyraMessage,
+  type PinnedProjectsContextState,
 } from '../data/nyraKnowledge';
+import { fetchPinnedProjectReadme } from './githubPinned';
 
 export type NyraResponseMode = 'live-ai' | 'local-knowledge';
 
@@ -29,20 +32,31 @@ export async function sendNyraMessage(
   rawMessage: string,
   history: readonly NyraMessage[],
   reducedMotion: boolean,
+  pinnedState: PinnedProjectsContextState,
 ): Promise<NyraReplyResult> {
   const message = rawMessage.trim().slice(0, MAX_INPUT_LENGTH);
   if (!message) {
     throw new Error('Please enter a message before sending.');
   }
 
-  // If no live backend endpoint is configured, run the deterministic
-  // portfolio knowledge engine without faking an AI API connection.
   if (!NYRA_API_ENDPOINT) {
-    if (!reducedMotion) {
-      await new Promise((resolve) => window.setTimeout(resolve, 260));
+    let readmeExcerpt: string | null = null;
+    const matchedProject = findMatchingPinnedProject(
+      message,
+      pinnedState.projects,
+    );
+    if (matchedProject) {
+      readmeExcerpt = await fetchPinnedProjectReadme(matchedProject.name);
+    } else if (!reducedMotion) {
+      await new Promise((resolve) => window.setTimeout(resolve, 240));
     }
 
-    const fallback = generateDeterministicNyraReply(message, history);
+    const fallback = generateDeterministicNyraReply(
+      message,
+      history,
+      pinnedState,
+      readmeExcerpt,
+    );
     return {
       ...fallback,
       mode: 'local-knowledge',

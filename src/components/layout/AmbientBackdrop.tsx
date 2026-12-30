@@ -4,6 +4,7 @@ export function AmbientBackdrop() {
       <div className="rn-backdrop-glow rn-backdrop-glow--primary" />
       <div className="rn-backdrop-glow rn-backdrop-glow--secondary" />
       <div className="rn-backdrop-grid" />
+      <div className="rn-backdrop-grain" />
     </div>
   );
 }

@@ -4,20 +4,24 @@ import { AmbientBackdrop } from './components/layout/AmbientBackdrop';
 import { Footer } from './components/layout/Footer';
 import { Navbar } from './components/layout/Navbar';
 import { ScrollProgress } from './components/motion/ScrollProgress';
+import { SectionRail } from './components/motion/SectionRail';
 import type { SectionId } from './config/navigation';
 import { useActiveSection } from './hooks/useActiveSection';
 import { SmoothScrollProvider } from './motion/SmoothScrollProvider';
 import { Hero } from './sections/Hero';
 
 // Lazy-load below-the-fold sections & floating assistant to keep initial Hero load fast
+const About = lazy(() =>
+  import('./sections/About').then((m) => ({ default: m.About })),
+);
 const Projects = lazy(() =>
   import('./sections/Projects').then((m) => ({ default: m.Projects })),
 );
 const Skills = lazy(() =>
   import('./sections/Skills').then((m) => ({ default: m.Skills })),
 );
-const About = lazy(() =>
-  import('./sections/About').then((m) => ({ default: m.About })),
+const BeyondCode = lazy(() =>
+  import('./sections/BeyondCode').then((m) => ({ default: m.BeyondCode })),
 );
 const Contact = lazy(() =>
   import('./sections/Contact').then((m) => ({ default: m.Contact })),
@@ -35,11 +39,10 @@ const NyraWidget = lazy(() =>
 
 const SECTION_IDS: SectionId[] = [
   'home',
+  'about',
   'projects',
   'skills',
-  'about',
   'contact',
-  'nyra',
 ];
 
 export function App() {
@@ -54,6 +57,7 @@ export function App() {
 
         <ScrollProgress />
         <AmbientBackdrop />
+        <SectionRail activeSection={activeSection} />
 
         <div style={{ position: 'relative', zIndex: 1 }}>
           <Navbar activeSection={activeSection} />
@@ -62,9 +66,10 @@ export function App() {
             <Hero />
 
             <Suspense fallback={null}>
+              <About />
               <Projects />
               <Skills />
-              <About />
+              <BeyondCode />
               <Contact />
               <NyraInvitation />
             </Suspense>

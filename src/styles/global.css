@@ -43,12 +43,34 @@ body {
   color: var(--rn-bg);
 }
 
-/* Custom Scrollbar (Progressive Enhancement) */
+/* Custom Slim Rose Noir Scrollbar */
 @supports (scrollbar-color: auto) {
   html {
     scrollbar-width: thin;
-    scrollbar-color: var(--rn-surface-elevated) var(--rn-bg);
+    scrollbar-color: var(--rn-accent-primary) var(--rn-bg-deep);
   }
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--rn-bg-deep);
+}
+
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(
+    180deg,
+    rgba(184, 117, 145, 0.55) 0%,
+    rgba(216, 175, 192, 0.72) 100%
+  );
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--rn-accent-secondary);
 }
 
 /* Typography Hierarchy */

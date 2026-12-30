@@ -1,34 +1,65 @@
 import { useEffect, useState } from 'react';
 import type { SectionId } from '../config/navigation';
 
-export function useActiveSection(sectionIds: SectionId[]) {
+export function useActiveSection(sectionIds: readonly SectionId[]) {
   const [activeId, setActiveId] = useState<SectionId>(sectionIds[0] ?? 'home');
 
   useEffect(() => {
-    const elements = sectionIds
-      .map((id) => document.getElementById(id))
-      .filter((el): el is HTMLElement => el !== null);
+    let rafId = 0;
 
-    if (elements.length === 0) return;
+    const computeActive = () => {
+      rafId = 0;
+      const elements = sectionIds
+        .map((id) => ({ id, el: document.getElementById(id) }))
+        .filter((item): item is { id: SectionId; el: HTMLElement } =>
+          item.el !== null,
+        );
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries
-          .filter((entry) => entry.isIntersecting)
-          .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
+      if (elements.length === 0) return;
 
-        if (visible[0]?.target.id) {
-          setActiveId(visible[0].target.id as SectionId);
+      const docBottom =
+        window.scrollY + window.innerHeight >=
+        document.documentElement.scrollHeight - 40;
+      if (docBottom) {
+        const lastId = elements[elements.length - 1]?.id;
+        if (lastId) {
+          setActiveId((prev) => (prev === lastId ? prev : lastId));
+          return;
         }
-      },
-      {
-        rootMargin: '-30% 0px -50% 0px',
-        threshold: [0.1, 0.35, 0.6],
-      },
-    );
+      }
 
-    elements.forEach((el) => observer.observe(el));
-    return () => observer.disconnect();
+      const anchorY = window.innerHeight * 0.36;
+      let current: SectionId = elements[0].id;
+
+      for (const item of elements) {
+        const rect = item.el.getBoundingClientRect();
+        if (rect.top <= anchorY) {
+          current = item.id;
+        }
+      }
+
+      setActiveId((prev) => (prev === current ? prev : current));
+    };
+
+    const scheduleCompute = () => {
+      if (rafId) return;
+      rafId = window.requestAnimationFrame(computeActive);
+    };
+
+    computeActive();
+    window.addEventListener('scroll', scheduleCompute, { passive: true });
+    window.addEventListener('resize', scheduleCompute, { passive: true });
+
+    const observer = new MutationObserver(scheduleCompute);
+    const mainEl = document.getElementById('main-content') ?? document.body;
+    observer.observe(mainEl, { childList: true, subtree: true });
+
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', scheduleCompute);
+      window.removeEventListener('resize', scheduleCompute);
+      observer.disconnect();
+    };
   }, [sectionIds]);
 
   return activeId;

@@ -162,3 +162,36 @@ export async function fetchPinnedProjects(options?: {
     }
   }
 }
+
+const readmeClientCache = new Map<string, string | null>();
+
+export async function fetchPinnedProjectReadme(
+  repoName: string,
+): Promise<string | null> {
+  const key = repoName.trim().toLowerCase();
+  if (readmeClientCache.has(key)) {
+    return readmeClientCache.get(key) ?? null;
+  }
+
+  try {
+    const response = await fetch(
+      `/api/github-pinned?readme=${encodeURIComponent(repoName)}`,
+      {
+        method: 'GET',
+        headers: { Accept: 'application/json' },
+      },
+    );
+    if (!response.ok) {
+      return null;
+    }
+    const data = (await response.json()) as { readmeExcerpt?: string | null };
+    const excerpt =
+      typeof data.readmeExcerpt === 'string' && data.readmeExcerpt.trim()
+        ? data.readmeExcerpt.trim()
+        : null;
+    readmeClientCache.set(key, excerpt);
+    return excerpt;
+  } catch {
+    return null;
+  }
+}

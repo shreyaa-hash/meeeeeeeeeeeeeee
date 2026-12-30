@@ -77,14 +77,14 @@ export function ProjectShowcaseCard({ project, index }: ProjectShowcaseCardProps
   return (
     <motion.article
       ref={cardRef}
-      className={`rn-project-card ${variantClass}`}
+      className={`rn-project-card rn-project-card--gallery ${variantClass}`}
       aria-labelledby={`project-title-${project.id}`}
-      initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 32 }}
+      initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 24 }}
       whileInView={prefersReducedMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
       viewport={VIEWPORT_ONCE}
       transition={{
-        duration: 0.72,
-        delay: Math.min(index * 0.06, 0.24),
+        duration: 0.65,
+        delay: Math.min(index * 0.05, 0.2),
         ease: EASE_EDITORIAL,
       }}
     >

@@ -1,7 +1,9 @@
 import { ABOUT_COPY, EDUCATION, IDENTITY_HIGHLIGHTS } from './about';
 import { CONTACT_CONFIG } from './contact';
-import { PROJECTS, type ProjectItem } from './projects';
-import { SKILLS } from './skills';
+import {
+  GITHUB_PROFILE_URL,
+  type PinnedProject,
+} from '../services/githubPinned';
 
 export interface NyraMessage {
   id: string;
@@ -13,76 +15,115 @@ export interface NyraMessage {
   isError?: boolean;
 }
 
+export interface PinnedProjectsContextState {
+  status: 'loading' | 'success' | 'error';
+  projects: readonly PinnedProject[];
+  errorMessage?: string | null;
+}
+
 export const NYRA_IDENTITY = {
   name: 'NYRA',
   status: 'Portfolio Assistant',
   greetingShort: "Hey, I'm NYRA. Your gateway to everything about Shreya.",
   subtitle: 'Curious about Shreya? Let NYRA tell you her story.',
   openingMessage:
-    "Hey! I'm NYRA 👋\n\nI can help you explore Shreya's projects, technical skills, education and development journey.\n\nWhat would you like to know?",
+    "Hey! I'm NYRA 👋\n\nI can help you explore Shreya's pinned GitHub projects, technical skills, education and development journey.\n\nWhat would you like to know?",
   tooltip: 'Ask NYRA about Shreya',
 } as const;
 
-export const NYRA_SUGGESTED_QUESTIONS: readonly string[] = [
-  'Tell me about Shreya.',
-  'What projects has she built?',
-  'What technologies does she use?',
-  'Tell me about PPTato.',
-  'What is her experience with AI?',
-  'How can I contact her?',
-];
-
-export const NYRA_SYSTEM_PROMPT = `You are NYRA, the personal AI portfolio assistant for Shreya Gupta.
-Tone: Friendly, conversational, intelligent, confident, slightly playful yet professional, and concise.
-Strict Grounding Rules:
-- Only state facts present in the verified portfolio context below.
-- Never invent internships, work experience, awards, proficiency percentages, or unverified URLs.
-- Shreya Gupta is pursuing ${EDUCATION.degree} at ${EDUCATION.institution} (Expected Graduation: ${EDUCATION.expectedGraduation}).
-- Projects: ${PROJECTS.map((p) => `${p.number}. ${p.title} (${p.categoryLabel}): ${p.description}${p.liveDemoUrl ? ` Live: ${p.liveDemoUrl}` : ''}`).join(' | ')}
-- Verified Skills: ${SKILLS.map((s) => s.name).join(', ')}.
-- Verified Contact: GitHub (${CONTACT_CONFIG.githubUrl})${CONTACT_CONFIG.email ? `, Email (${CONTACT_CONFIG.email})` : ', Email (pending configuration)'}${CONTACT_CONFIG.linkedInUrl ? `, LinkedIn (${CONTACT_CONFIG.linkedInUrl})` : ', LinkedIn (pending configuration)'}.
-- If asked something unrelated to Shreya or her portfolio, politely redirect toward her projects, skills, education, or contact.`;
-
-function formatProjectReply(project: ProjectItem): {
-  content: string;
-  followUps: string[];
-  sectionLink: { label: string; href: string };
-} {
-  const lines: string[] = [
-    `${project.title} (${project.categoryLabel})`,
-    '',
-    project.description,
-    `Focus areas: ${project.tags.join(', ')}.`,
+export function buildSuggestedQuestions(
+  projects: readonly PinnedProject[],
+): string[] {
+  const base = [
+    'Tell me about Shreya.',
+    'What are your pinned projects?',
+    'What technologies does she use?',
   ];
 
-  if (project.liveDemoUrl) {
-    lines.push(`Live Demo: ${project.liveDemoUrl}`);
-  }
-  if (project.backendUrl) {
-    lines.push(`Backend API: ${project.backendUrl}`);
-  }
-  if (project.githubUrl) {
-    lines.push(`GitHub: ${project.githubUrl}`);
-  } else if (project.githubIsPrivate) {
-    lines.push('Source Code: Private repository.');
-  } else {
-    lines.push('GitHub repository link is currently pending.');
-  }
-  if (project.backendGithubUrl) {
-    lines.push(`Backend GitHub: ${project.backendGithubUrl}`);
+  const dynamicProjectChip =
+    projects.length > 0 ? [`Tell me about ${projects[0].name}.`] : [];
+
+  return [...base, ...dynamicProjectChip, 'How can I contact her?'];
+}
+
+export function buildProjectFollowUps(
+  projects: readonly PinnedProject[],
+  excludeId?: string,
+): string[] {
+  const candidates = projects
+    .filter((p) => p.id !== excludeId)
+    .slice(0, 2)
+    .map((p) => `Tell me about ${p.name}.`);
+
+  return [
+    ...candidates,
+    'What technologies does she use?',
+    'How can I contact her?',
+  ].slice(0, 3);
+}
+
+export function findMatchingPinnedProject(
+  rawQuery: string,
+  projects: readonly PinnedProject[],
+): PinnedProject | null {
+  const q = rawQuery.toLowerCase().trim();
+  const normalizedQ = q.replace(/[^a-z0-9]/g, '');
+
+  for (const project of projects) {
+    const rawName = project.name.toLowerCase();
+    const cleanName = rawName.replace(/[^a-z0-9]/g, '');
+    if (
+      q.includes(rawName) ||
+      (cleanName.length >= 3 && normalizedQ.includes(cleanName))
+    ) {
+      return project;
+    }
   }
 
-  const otherProject =
-    PROJECTS.find((p) => p.id !== project.id) ?? PROJECTS[0];
+  return null;
+}
+
+export function formatPinnedProjectDetail(
+  project: PinnedProject,
+  allProjects: readonly PinnedProject[],
+  readmeExcerpt?: string | null,
+): DeterministicReply {
+  const stack = Array.from(
+    new Set([...project.languages, ...project.topics]),
+  ).slice(0, 6);
+
+  const lines: string[] = [
+    `${project.name}${project.primaryLanguage ? ` · ${project.primaryLanguage}` : ''}`,
+    '',
+  ];
+
+  if (project.description) {
+    lines.push(project.description);
+  } else {
+    lines.push('No short description is set on GitHub for this repository yet.');
+  }
+
+  if (readmeExcerpt) {
+    lines.push('', `From README: ${readmeExcerpt}`);
+  } else if (!project.description) {
+    lines.push(
+      'Detailed README documentation is not available via the API for this repository.',
+    );
+  }
+
+  if (stack.length > 0) {
+    lines.push('', `Tech stack: ${stack.join(', ')}`);
+  }
+
+  lines.push(`GitHub: ${project.url}`);
+  if (project.homepageUrl) {
+    lines.push(`Live Demo: ${project.homepageUrl}`);
+  }
 
   return {
     content: lines.join('\n'),
-    followUps: [
-      `Tell me about ${otherProject.title}.`,
-      'What technologies does she use?',
-      'How can I contact her?',
-    ],
-    sectionLink: { label: 'View in Projects', href: '#projects' },
+    followUps: buildProjectFollowUps(allProjects, project.id),
+    sectionLink: { label: 'View Projects', href: '#projects' },
   };
 }
 
@@ -92,38 +133,96 @@ export interface DeterministicReply {
   sectionLink?: { label: string; href: string };
 }
 
+function formatProjectsStateFallback(
+  state: PinnedProjectsContextState,
+): DeterministicReply | null {
+  if (state.status === 'loading') {
+    return {
+      content:
+        'Syncing Shreya’s currently pinned repositories from GitHub right now. Please try again in a moment, or check the Projects section.',
+      followUps: ['Tell me about Shreya.', 'What technologies does she use?'],
+      sectionLink: { label: 'View Projects', href: '#projects' },
+    };
+  }
+
+  if (state.status === 'error') {
+    return {
+      content: `I could not load Shreya's pinned repositories from GitHub right now${state.errorMessage ? ` (${state.errorMessage})` : ''}.\n\nYou can view them directly on GitHub: ${GITHUB_PROFILE_URL}`,
+      followUps: ['Tell me about Shreya.', 'How can I contact her?'],
+      sectionLink: { label: 'View Projects', href: '#projects' },
+    };
+  }
+
+  if (state.projects.length === 0) {
+    return {
+      content: `There are currently no repositories pinned on ${GITHUB_PROFILE_URL}. Once repositories are pinned on GitHub, they will appear here and in the Projects section automatically.`,
+      followUps: ['Tell me about Shreya.', 'What technologies does she use?'],
+      sectionLink: { label: 'View Projects', href: '#projects' },
+    };
+  }
+
+  return null;
+}
+
 /**
  * Deterministic portfolio knowledge engine used when no live backend AI
- * provider is configured. Uses only verified portfolio data.
+ * provider is configured. Uses only verified portfolio data and live
+ * GitHub-pinned repositories.
  */
 export function generateDeterministicNyraReply(
   rawQuery: string,
   history: readonly NyraMessage[] = [],
+  pinnedState: PinnedProjectsContextState = { status: 'loading', projects: [] },
+  matchedReadmeExcerpt?: string | null,
 ): DeterministicReply {
   const q = rawQuery.toLowerCase().trim();
   const hasPriorTurns = history.some((m) => m.role === 'user');
+  const { projects } = pinnedState;
 
-  // 1. Specific project queries
-  if (q.includes('pptato')) {
-    return formatProjectReply(PROJECTS[0]);
-  }
-  if (q.includes('oopsie')) {
-    return formatProjectReply(PROJECTS[1]);
-  }
-  if (q.includes('inventory') || q.includes('supply chain')) {
-    return formatProjectReply(PROJECTS[2]);
-  }
-  if (q.includes('mental health')) {
-    return formatProjectReply(PROJECTS[3]);
-  }
-  if (q.includes('parking') || q.includes('campus')) {
-    return formatProjectReply(PROJECTS[4]);
-  }
-  if (q.includes('github clone')) {
-    return formatProjectReply(PROJECTS[5]);
+  // 1. Specific pinned project query
+  const matchedProject = findMatchingPinnedProject(rawQuery, projects);
+  if (matchedProject) {
+    return formatPinnedProjectDetail(
+      matchedProject,
+      projects,
+      matchedReadmeExcerpt,
+    );
   }
 
-  // 2. Contact / hiring / internship queries
+  // 2. General projects / pinned repos query
+  if (
+    q.includes('project') ||
+    q.includes('pinned') ||
+    q.includes('built') ||
+    q.includes('work') ||
+    q.includes('strongest') ||
+    q.includes('best')
+  ) {
+    const unavailable = formatProjectsStateFallback(pinnedState);
+    if (unavailable) return unavailable;
+
+    const listText = projects
+      .map((p) => {
+        const stack = p.languages.length > 0 ? p.languages.join(', ') : p.primaryLanguage;
+        const parts = [
+          `${p.number}. ${p.name}${p.primaryLanguage ? ` (${p.primaryLanguage})` : ''}`,
+        ];
+        if (p.description) parts.push(`   ${p.description}`);
+        if (stack) parts.push(`   Tech: ${stack}`);
+        parts.push(`   GitHub: ${p.url}`);
+        if (p.homepageUrl) parts.push(`   Live Demo: ${p.homepageUrl}`);
+        return parts.join('\n');
+      })
+      .join('\n\n');
+
+    return {
+      content: `Shreya currently has ${projects.length} pinned ${projects.length === 1 ? 'repository' : 'repositories'} on GitHub:\n\n${listText}`,
+      followUps: buildProjectFollowUps(projects),
+      sectionLink: { label: 'View Projects', href: '#projects' },
+    };
+  }
+
+  // 3. Contact / hiring / collaboration queries
   if (
     q.includes('contact') ||
     q.includes('email') ||
@@ -149,21 +248,26 @@ export function generateDeterministicNyraReply(
     return {
       content: lines.join('\n'),
       followUps: [
-        'What projects has she built?',
+        'What are your pinned projects?',
         'What technologies does she use?',
       ],
       sectionLink: { label: 'Go to Contact', href: '#contact' },
     };
   }
 
-  // 3. Internship / opportunities
-  if (q.includes('intern') || q.includes('opportunit') || q.includes('job') || q.includes('open to')) {
+  // 4. Internship / opportunities
+  if (
+    q.includes('intern') ||
+    q.includes('opportunit') ||
+    q.includes('job') ||
+    q.includes('open to')
+  ) {
     return {
       content:
         'Shreya is pursuing her B.Tech in Computer Science & Engineering (IoT) at NIET, Greater Noida (Expected Graduation: 2028), and welcomes conversations about interesting ideas, projects, and opportunities across Full-Stack Development and AI/ML.\n\nHead to the Contact section or reach out via GitHub: ' +
         CONTACT_CONFIG.githubUrl,
       followUps: [
-        'What projects has she built?',
+        'What are your pinned projects?',
         'What is her experience with AI?',
         'How can I contact her?',
       ],
@@ -171,38 +275,7 @@ export function generateDeterministicNyraReply(
     };
   }
 
-  // 4. Strongest project / portfolio highlights
-  if (q.includes('strongest') || q.includes('best project') || q.includes('interesting')) {
-    return {
-      content:
-        'A great starting point is PPTato — her AI-powered presentation creation platform with both a live frontend (https://pp-tato.vercel.app/) and backend deployment (https://pptato.onrender.com/).\n\nHer portfolio also spans Generative AI video creation (Oopsie AI), Predictive ML (Mental Health Score Prediction), IoT (Smart Campus Parking), and Full-Stack Web (GitHub Clone).',
-      followUps: [
-        'Tell me about PPTato.',
-        'Tell me about Smart Campus Parking.',
-        'What technologies does she use?',
-      ],
-      sectionLink: { label: 'Explore Projects', href: '#projects' },
-    };
-  }
-
-  // 5. All projects overview
-  if (q.includes('project') || q.includes('built') || q.includes('work')) {
-    const summary = PROJECTS.map(
-      (p) => `${p.number}. ${p.title} — ${p.categoryLabel}`,
-    ).join('\n');
-
-    return {
-      content: `Shreya has 6 featured projects in her portfolio:\n\n${summary}\n\nAsk me about any specific project for details and live demo links!`,
-      followUps: [
-        'Tell me about PPTato.',
-        'Tell me about Oopsie AI.',
-        'Tell me about Smart Campus Parking.',
-      ],
-      sectionLink: { label: 'View Projects', href: '#projects' },
-    };
-  }
-
-  // 6. AI / ML / GenAI experience
+  // 5. AI / ML / GenAI experience
   if (
     q.includes('ai') ||
     q.includes('ml') ||
@@ -213,17 +286,16 @@ export function generateDeterministicNyraReply(
   ) {
     return {
       content:
-        'Shreya explores AI through practical full-stack projects — including PPTato (AI presentation builder), Oopsie AI (prompt-to-video), Mental Health Score Prediction (ML), and AI-assisted features in her GitHub Clone.\n\nHer AI & GenAI stack includes Machine Learning, Deep Learning, NLP, Computer Vision, OpenCV, OCR, LLMs, RAG, Generative AI, Ollama, and AI Integration.',
+        'Shreya explores AI through practical full-stack and machine learning builds.\n\nHer AI & GenAI stack includes Machine Learning, Deep Learning, NLP, Generative AI, LLMs, and RAG.',
       followUps: [
-        'Tell me about PPTato.',
+        'What are your pinned projects?',
         'What technologies does she use?',
-        'Tell me about Mental Health Score Prediction.',
       ],
-      sectionLink: { label: 'Explore AI Skills', href: '#skills' },
+      sectionLink: { label: 'Explore Skills', href: '#skills' },
     };
   }
 
-  // 7. Technologies / Skills
+  // 6. Technologies / Skills
   if (
     q.includes('tech') ||
     q.includes('skill') ||
@@ -234,16 +306,16 @@ export function generateDeterministicNyraReply(
   ) {
     return {
       content:
-        'Shreya works across the full stack and AI/ML:\n\n• Languages: Java, Python, JavaScript, TypeScript, SQL\n• Frontend: HTML5, CSS3, React, Tailwind CSS, Vite\n• Backend: FastAPI, Flask, Spring Boot, REST APIs, JWT Auth\n• Databases: MySQL, MongoDB, MongoDB Atlas\n• AI/ML & GenAI: ML, Deep Learning, NLP, Computer Vision, OpenCV, OCR, LLMs, RAG, Ollama\n• Tools & IoT: Git, GitHub, VS Code, Postman, Vercel, Render, FFmpeg, IoT, Raspberry Pi, Data Analytics',
+        'Shreya works across the full stack and AI/ML:\n\n• Programming: Java, Python, JavaScript, SQL\n• Frontend: React, HTML, CSS, TypeScript\n• Backend: Spring Boot, FastAPI, REST APIs\n• Databases: MySQL, MongoDB\n• AI/ML: Machine Learning, NLP, Deep Learning, Generative AI, LLMs, RAG\n• Other: Git, GitHub, DSA, Problem Solving',
       followUps: [
         'What is her experience with AI?',
-        'What projects has she built?',
+        'What are your pinned projects?',
       ],
-      sectionLink: { label: 'Explore Skills Universe', href: '#skills' },
+      sectionLink: { label: 'Explore Skills', href: '#skills' },
     };
   }
 
-  // 8. Education
+  // 7. Education
   if (
     q.includes('educat') ||
     q.includes('college') ||
@@ -253,17 +325,17 @@ export function generateDeterministicNyraReply(
     q.includes('study')
   ) {
     return {
-      content: `Shreya is pursuing her ${EDUCATION.degree} at ${EDUCATION.institution}, with an expected graduation in ${EDUCATION.expectedGraduation}.`,
+      content: `Shreya is pursuing her ${EDUCATION.degree} at ${EDUCATION.institution} (${EDUCATION.yearLabel}, Expected Graduation: ${EDUCATION.expectedGraduation}).`,
       followUps: [
         'Tell me about Shreya.',
-        'What projects has she built?',
+        'What are your pinned projects?',
         'How can I contact her?',
       ],
       sectionLink: { label: 'View About Section', href: '#about' },
     };
   }
 
-  // 9. About Shreya / Who is she
+  // 8. About Shreya / Who is she
   if (
     q.includes('shreya') ||
     q.includes('about') ||
@@ -280,7 +352,7 @@ export function generateDeterministicNyraReply(
     return {
       content: intro,
       followUps: [
-        'What projects has she built?',
+        'What are your pinned projects?',
         'What technologies does she use?',
         'How can I contact her?',
       ],
@@ -288,15 +360,10 @@ export function generateDeterministicNyraReply(
     };
   }
 
-  // 10. Out-of-scope / Fallback redirect
+  // 9. Out-of-scope / Fallback redirect
   return {
     content:
-      "I'm specialized in Shreya Gupta's portfolio — her projects, technical stack, education, and how to connect with her.\n\nTry asking about PPTato, her AI/ML stack, her B.Tech at NIET, or her GitHub!",
-    followUps: [
-      'Tell me about Shreya.',
-      'What projects has she built?',
-      'What technologies does she use?',
-      'How can I contact her?',
-    ],
+      "I'm specialized in Shreya Gupta's portfolio — her pinned GitHub projects, technical stack, education, and how to connect with her.",
+    followUps: buildSuggestedQuestions(projects).slice(0, 4),
   };
 }

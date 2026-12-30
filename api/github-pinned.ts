@@ -44,6 +44,61 @@ interface CacheEntry {
 }
 
 let memoryCache: CacheEntry | null = null;
+const readmeCache = new Map<string, { expiresAt: number; excerpt: string | null }>();
+
+function extractReadmeExcerpt(markdown: string): string | null {
+  const plain = markdown
+    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/^#{1,6}\s+/gm, '')
+    .replace(/[*_`~>-]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  if (!plain) return null;
+  return plain.length > 320 ? `${plain.slice(0, 317).trim()}...` : plain;
+}
+
+async function fetchRepoReadmeExcerpt(
+  username: string,
+  repoName: string,
+  token?: string,
+): Promise<string | null> {
+  const key = repoName.toLowerCase();
+  const cached = readmeCache.get(key);
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached.excerpt;
+  }
+
+  const headers: Record<string, string> = {
+    Accept: 'application/vnd.github.raw+json',
+    'User-Agent': 'shreya-portfolio',
+  };
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+
+  try {
+    const res = await fetchWithTimeout(
+      `https://api.github.com/repos/${encodeURIComponent(username)}/${encodeURIComponent(repoName)}/readme`,
+      { headers },
+    );
+    if (!res.ok) {
+      readmeCache.set(key, { expiresAt: Date.now() + CACHE_TTL_MS, excerpt: null });
+      return null;
+    }
+    const raw = await res.text();
+    const excerpt = extractReadmeExcerpt(raw);
+    readmeCache.set(key, { expiresAt: Date.now() + CACHE_TTL_MS, excerpt });
+    return excerpt;
+  } catch {
+    return null;
+  }
+}
 
 function sanitizeDeploymentUrl(raw: unknown): string | null {
   if (typeof raw !== 'string') return null;
@@ -374,6 +429,21 @@ export default async function handler(request: Request): Promise<Response> {
   const now = Date.now();
   const url = new URL(request.url, 'http://localhost');
   const bypassCache = url.searchParams.get('refresh') === '1';
+  const readmeRepo = url.searchParams.get('readme')?.trim();
+  const token = process.env.GITHUB_TOKEN?.trim();
+
+  if (readmeRepo) {
+    const excerpt = await fetchRepoReadmeExcerpt(GITHUB_USERNAME, readmeRepo, token);
+    return Response.json(
+      { repo: readmeRepo, readmeExcerpt: excerpt },
+      {
+        status: 200,
+        headers: {
+          'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300',
+        },
+      },
+    );
+  }
 
   if (!bypassCache && memoryCache && memoryCache.expiresAt > now) {
     return Response.json(memoryCache.payload, {
@@ -383,8 +453,6 @@ export default async function handler(request: Request): Promise<Response> {
       },
     });
   }
-
-  const token = process.env.GITHUB_TOKEN?.trim();
 
   try {
     let payload: PinnedApiPayload;

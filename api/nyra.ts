@@ -7,6 +7,8 @@
  * - Validates and bounds incoming message length and conversation history.
  */
 
+import githubPinnedHandler, { type PinnedRepository } from './github-pinned';
+
 const MAX_MESSAGE_LENGTH = 600;
 const MAX_HISTORY_ITEMS = 6;
 
@@ -15,20 +17,27 @@ interface IncomingMessage {
   content: string;
 }
 
-const PORTFOLIO_CONTEXT = `You are NYRA, Shreya Gupta's personal AI portfolio assistant.
+function buildPortfolioContext(pinnedRepos: readonly PinnedRepository[]): string {
+  const projectsText =
+    pinnedRepos.length > 0
+      ? pinnedRepos
+          .map(
+            (repo, index) =>
+              `${String(index + 1).padStart(2, '0')}. ${repo.name} (${repo.primaryLanguage ?? 'Repository'})${repo.description ? ` — ${repo.description}` : ''} | GitHub: ${repo.url}${repo.homepageUrl ? ` | Live: ${repo.homepageUrl}` : ''}`,
+          )
+          .join('\n  ')
+      : 'No pinned repositories are currently listed on github.com/shreyaa-hash.';
+
+  return `You are NYRA, Shreya Gupta's personal AI portfolio assistant.
 Be friendly, conversational, confident, concise, and strictly grounded in these facts:
 - Name: Shreya Gupta | Education: B.Tech CSE (IoT), NIET, Greater Noida (Expected Graduation: 2028).
-- Interests: Full-Stack Development, AI/ML, Generative AI, DSA & Problem Solving.
-- Projects:
-  01. PPTato (AI Presentation Platform) — Live: https://pp-tato.vercel.app/ | Backend: https://pptato.onrender.com/ | GitHub: https://github.com/shreyaa-hash/PPTato-
-  02. Oopsie AI (AI Video Creation) — prompt-to-video platform (Private repository; live demo pending).
-  03. Smart Inventory & Supply Chain Analytics — GitHub: https://github.com/shreyaa-hash/SMART-INVENTORY-SUPPLY-CHAIN-ANALYTICS-PLATFORM | Backend: https://github.com/shreyaa-hash/smart-inventory-backend (live demo pending).
-  04. Mental Health Score Prediction — GitHub: https://github.com/shreyaa-hash/mental_health_scoreprediction (live demo pending).
-  05. Smart Campus Parking — Live: https://hsrp-smart-parking-demo.onrender.com/ | GitHub: https://github.com/shreyaa-hash/hsrp-smart-campus-parking
-  06. GitHub Clone — Live: https://github-clone-frontend-iota.vercel.app/ (Frontend repository is private).
+- Interests: Full-Stack Development, AI/ML, Generative AI, LLMs, RAG, DSA & Problem Solving.
+- Pinned GitHub Repositories (https://github.com/shreyaa-hash):
+  ${projectsText}
 - Skills: Java, Python, JavaScript, TypeScript, SQL, HTML5, CSS3, React, Tailwind CSS, Vite, FastAPI, Flask, Spring Boot, REST APIs, JWT Auth, MySQL, MongoDB, MongoDB Atlas, ML, Deep Learning, NLP, Computer Vision, OpenCV, OCR, LLMs, RAG, Generative AI, Ollama, AI Integration, Git, GitHub, VS Code, Postman, Vercel, Render, FFmpeg, IoT, Raspberry Pi, Data Analytics.
 - Contact: GitHub https://github.com/shreyaa-hash (Email and LinkedIn pending configuration).
-Never fabricate experience, metrics, or unverified links. Redirect off-topic questions politely to Shreya's portfolio.`;
+Never fabricate experience, metrics, unpinned projects, or unverified links. Redirect off-topic questions politely to Shreya's portfolio.`;
+}
 
 export default async function handler(request: Request): Promise<Response> {
   if (request.method !== 'POST') {
@@ -75,6 +84,21 @@ export default async function handler(request: Request): Promise<Response> {
         .slice(-MAX_HISTORY_ITEMS)
     : [];
 
+  let pinnedRepos: PinnedRepository[] = [];
+  try {
+    const pinnedRes = await githubPinnedHandler(
+      new Request('http://localhost/api/github-pinned', { method: 'GET' }),
+    );
+    if (pinnedRes.ok) {
+      const pinnedJson = (await pinnedRes.json()) as {
+        repositories?: PinnedRepository[];
+      };
+      pinnedRepos = pinnedJson.repositories ?? [];
+    }
+  } catch {
+    pinnedRepos = [];
+  }
+
   const model = process.env.NYRA_GEMINI_MODEL || 'gemini-2.5-flash';
   const contents = [
     ...safeHistory.map((item) => ({
@@ -93,7 +117,7 @@ export default async function handler(request: Request): Promise<Response> {
         'x-goog-api-key': apiKey,
       },
       body: JSON.stringify({
-        systemInstruction: { parts: [{ text: PORTFOLIO_CONTEXT }] },
+        systemInstruction: { parts: [{ text: buildPortfolioContext(pinnedRepos) }] },
         contents,
         generationConfig: {
           temperature: 0.5,

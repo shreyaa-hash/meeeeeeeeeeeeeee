@@ -18,12 +18,14 @@ import {
   type KeyboardEvent,
 } from 'react';
 import {
+  buildSuggestedQuestions,
   NYRA_IDENTITY,
-  NYRA_SUGGESTED_QUESTIONS,
   type NyraMessage,
+  type PinnedProjectsContextState,
 } from '../../data/nyraKnowledge';
 import { EASE_EDITORIAL } from '../../motion/presets';
 import { useSmoothScroll } from '../../motion/SmoothScrollProvider';
+import { fetchPinnedProjects } from '../../services/githubPinned';
 import {
   isLiveNyraConfigured,
   sendNyraMessage,
@@ -32,13 +34,15 @@ import {
 const MAX_MESSAGE_LENGTH = 600;
 const URL_REGEX = /(https?:\/\/[^\s)]+)/g;
 
-function createGreetingMessage(): NyraMessage {
+function createGreetingMessage(
+  projects: PinnedProjectsContextState['projects'] = [],
+): NyraMessage {
   return {
     id: 'nyra-greeting',
     role: 'assistant',
     content: NYRA_IDENTITY.openingMessage,
     timestamp: Date.now(),
-    followUps: [...NYRA_SUGGESTED_QUESTIONS],
+    followUps: buildSuggestedQuestions(projects),
   };
 }
 
@@ -91,8 +95,12 @@ export function NyraWidget() {
   const { scrollToSection } = useSmoothScroll();
   const [isOpen, setIsOpen] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
+  const [pinnedState, setPinnedState] = useState<PinnedProjectsContextState>({
+    status: 'loading',
+    projects: [],
+  });
   const [messages, setMessages] = useState<NyraMessage[]>(() => [
-    createGreetingMessage(),
+    createGreetingMessage([]),
   ]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -103,6 +111,38 @@ export function NyraWidget() {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const launcherRef = useRef<HTMLButtonElement>(null);
+
+  // Sync NYRA with the exact same GitHub pinned repositories source as Projects
+  useEffect(() => {
+    let cancelled = false;
+    fetchPinnedProjects()
+      .then((projects) => {
+        if (cancelled) return;
+        setPinnedState({ status: 'success', projects });
+        setMessages((prev) =>
+          prev.map((msg) =>
+            msg.id === 'nyra-greeting'
+              ? { ...msg, followUps: buildSuggestedQuestions(projects) }
+              : msg,
+          ),
+        );
+      })
+      .catch((error: unknown) => {
+        if (cancelled) return;
+        setPinnedState({
+          status: 'error',
+          projects: [],
+          errorMessage:
+            error instanceof Error
+              ? error.message
+              : 'Unable to sync pinned repositories.',
+        });
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Listen for external open triggers (e.g., #nyra invitation section)
   useEffect(() => {
@@ -163,6 +203,7 @@ export function NyraWidget() {
           trimmed,
           nextHistory,
           shouldReduceMotion,
+          pinnedState,
         );
 
         const assistantMsg: NyraMessage = {
@@ -196,7 +237,7 @@ export function NyraWidget() {
         setIsLoading(false);
       }
     },
-    [isLoading, messages, shouldReduceMotion],
+    [isLoading, messages, pinnedState, shouldReduceMotion],
   );
 
   const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {

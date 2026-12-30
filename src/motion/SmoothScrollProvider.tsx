@@ -1,3 +1,5 @@
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 import {
   createContext,
@@ -7,6 +9,8 @@ import {
   useRef,
   type ReactNode,
 } from 'react';
+
+gsap.registerPlugin(ScrollTrigger);
 
 interface SmoothScrollContextValue {
   scrollToSection: (target: string | HTMLElement) => void;
@@ -38,8 +42,12 @@ export function SmoothScrollProvider({ children }: { children: ReactNode }) {
       return;
     }
 
+    const previousScrollBehavior =
+      document.documentElement.style.scrollBehavior;
+    document.documentElement.style.scrollBehavior = 'auto';
+
     const lenis = new Lenis({
-      duration: 1.15,
+      duration: 1.1,
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       smoothWheel: true,
       touchMultiplier: 1.4,
@@ -47,31 +55,46 @@ export function SmoothScrollProvider({ children }: { children: ReactNode }) {
 
     lenisRef.current = lenis;
 
-    let rafId = 0;
-    const raf = (time: number) => {
-      lenis.raf(time);
-      rafId = window.requestAnimationFrame(raf);
+    lenis.on('scroll', ScrollTrigger.update);
+
+    const tick = (time: number) => {
+      lenis.raf(time * 1000);
     };
-    rafId = window.requestAnimationFrame(raf);
+
+    gsap.ticker.add(tick);
+    gsap.ticker.lagSmoothing(0);
 
     return () => {
-      window.cancelAnimationFrame(rafId);
+      gsap.ticker.remove(tick);
       lenis.destroy();
       lenisRef.current = null;
+      document.documentElement.style.scrollBehavior = previousScrollBehavior;
     };
   }, []);
 
   const scrollToSection = useCallback((target: string | HTMLElement) => {
-    if (lenisRef.current) {
-      lenisRef.current.scrollTo(target, {
-        offset: -76,
-        duration: 1.1,
-      });
-      return;
-    }
-
+    const isHome = target === '#home';
     const element =
       typeof target === 'string' ? document.querySelector(target) : target;
+
+    if (lenisRef.current) {
+      if (isHome) {
+        lenisRef.current.scrollTo(0, { duration: 1.05 });
+        return;
+      }
+      if (element instanceof HTMLElement) {
+        lenisRef.current.scrollTo(element, {
+          offset: -76,
+          duration: 1.05,
+        });
+        return;
+      }
+    }
+
+    if (isHome) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
     element?.scrollIntoView({ behavior: 'smooth' });
   }, []);
 
