@@ -1,4 +1,4 @@
-# Shreya Gupta — Developer Portfolio
+# Shreya Guptaa - Developer Portfolio
 
 A personal portfolio built to bring together my work in **full-stack development, AI/ML, and Generative AI**. Designed with an editorial Rose Noir visual identity, expressive typography, interactive motion, and a responsive experience.
 
